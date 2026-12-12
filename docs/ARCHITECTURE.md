@@ -72,8 +72,9 @@ src/
     analytics/              summary, overview view model, URL filters  ✅ Phase 2
                             comparison + trend engines                 (Phase 4–5)
     insights/               rule-based insights + savings calculator   (Phase 5)
-    merchants/              normalisation rules + alias matching       (Phase 3)
-    transactions/           validation schemas, dedupe, CSV mapping    (Phase 3)
+    merchants/              normalisation rules + alias matching       ✅ Phase 3
+    transactions/           validation schemas, dedupe, list filters   ✅ Phase 3
+    import/                 CSV parsing (csv.ts) + import planning     ✅ Phase 3
     gmail/                  OAuth, client, classifiers, extractors     (Phase 6)
     subscriptions/          recurrence detection                       (Phase 7)
   server/                   data-access layer (queries + actions), server-only
@@ -170,11 +171,35 @@ Pipeline for a raw description such as `UPI/DR/412345/SWIGGY LIMITED/YESB/...`:
 ## 7. Duplicate detection
 
 - **Hard idempotency:** `transaction_sources (user, source, external_id)` unique; CSV rows use a hash of
-  (date, amount, normalised description, reference, row index within same-day duplicates).
+  (local date, time, amount, direction, normalised description, reference, occurrence number of identical
+  rows in the file). Re-importing a statement skips every row already imported, even under concurrent
+  imports (`import_statement_rows`, migration 3).
+- **Manual entry:** the add form warns on a soft match (score ≥ 0.45) and requires "Save anyway".
 - **Soft matching (cross-source):** a candidate is a likely duplicate of an existing transaction when
   amount is equal AND |Δtime| ≤ 72 h (order emails precede bank debits) AND (same reference OR same
   normalised merchant OR one side has no merchant). Score ≥ threshold → attach as evidence; ambiguous →
   review queue with `possible_duplicate_of` set; never silently create a second expense.
+
+### 7.1 Statement (CSV) import — Phase 3
+
+`src/lib/import/csv.ts` finds the header row under bank preamble, detects columns (date, narration,
+debit/credit or amount + Dr/Cr, reference, time) and the date order (day-first unless the data proves
+otherwise), and converts amounts straight to paise. `src/lib/import/plan.ts` classifies each row:
+
+| Status | Selected by default | Meaning |
+|---|---|---|
+| new | yes | no match |
+| refund | yes | money in that reads like a refund / reversal (kept separate from spend) |
+| likely / possible duplicate | no | soft match with an existing transaction (manual, Gmail, other import) |
+| transfer | no | card bill payment, own-account transfer, SIP / investment: importing would double-count or isn't spend |
+| credit | no | salary, interest, other money in: never imported as income (expense-only); importable only as a refund |
+| imported | locked | this exact row was imported before |
+
+Preview is read-only. Commit re-sends the file; the server re-parses it, checks the SHA-256 matches the
+preview, resolves merchants and inserts everything in one transaction through `import_statement_rows`
+(security definer: users can't write `transaction_sources` directly; every row is pinned to `auth.uid()`
+and composite FKs reject other users' ids). Each import is an `import_batches` row and can be undone
+(`rollback_import_batch`). Excel/PDF are rejected with instructions to export CSV; files are not stored.
 
 ## 8. Gmail pipeline (Phase 6)
 
@@ -232,8 +257,8 @@ connections in time-boxed batches; each run is resumable because progress is che
 |---|---|---|
 | 1 | Requirements, architecture, schema + RLS, env, core libs, project setup | ✅ |
 | 2 | Design system, sidebar navigation, auth pages, dashboard UI | ✅ |
-| 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | next |
-| 4 | Weekly / monthly / platform analytics, comparison engine | |
+| 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | ✅ |
+| 4 | Weekly / monthly / platform analytics, comparison engine | next |
 | 5 | Budgets + alerts, spending trend, insights engine, savings calculator | |
 | 6 | Gmail OAuth, extraction, background + manual sync, review queue | |
 | 7 | Subscriptions, savings goals, heatmap, export | |

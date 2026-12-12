@@ -12,6 +12,8 @@ const ICONS: Record<string, LucideIcon> = {
   "circle-dashed": CircleDashed,
 };
 
+export const CATEGORY_ICON_NAMES = Object.keys(ICONS);
+
 export function CategoryIcon({ icon, className }: { icon: string | null | undefined; className?: string }) {
   const Icon = (icon && ICONS[icon]) || Tag;
   return (

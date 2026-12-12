@@ -37,6 +37,14 @@ Visit `/setup` in the running app to see which variables are present (values are
    `npx supabase gen types typescript --linked > src/types/database.ts`.
 
 Local alternative: `npx supabase start` (Docker) gives a local stack; use the printed URL/keys.
+Without Docker: `npm run stack:start` runs Postgres, PostgREST and Supabase Auth from release binaries
+(`scripts/local-stack/README.md`), applies `supabase/migrations`, and writes URL + keys to `.local-stack/env`.
+
+Migrations so far: `…0001_initial_schema` (tables, RLS, triggers), `…0002_transactions_management`
+(refund integrity, filter/summary functions, merchant merge), `…0003_statement_import` (atomic,
+idempotent CSV import and undo). Apply them in order with `npx supabase db push`.
+
+Server Actions accept bodies up to 3 MB (`next.config.ts`) for statement uploads (2 MB file limit).
 
 ## Google Cloud (Gmail integration)
 

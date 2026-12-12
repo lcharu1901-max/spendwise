@@ -18,6 +18,17 @@ npm run dev
 Without configuration the app redirects to `/setup`, which lists what is missing.
 In development, `/preview` shows the dashboard with clearly labelled sample data.
 
+### Local database without Docker
+
+```bash
+npm run stack:start          # Postgres + PostgREST + Supabase Auth; applies migrations
+cp .local-stack/env .env.local
+npm run seed:dev             # optional: demo@spendwise.local with labelled [Sample] data
+npm run dev
+```
+
+See `scripts/local-stack/README.md`. Development only.
+
 ## Docs
 
 - [Architecture, data model and calculation rules](docs/ARCHITECTURE.md)
@@ -26,4 +37,4 @@ In development, `/preview` shows the dashboard with clearly labelled sample data
 
 ## Status
 
-Phases 1–2 of 8 complete (foundation; design system, navigation, auth and Overview dashboard). See the phase plan in `docs/ARCHITECTURE.md`.
+Phases 1–3 of 8 complete (foundation; design system, navigation, auth and Overview dashboard; transactions, refunds, categories, merchants, payment methods and CSV statement import). See the phase plan in `docs/ARCHITECTURE.md`.

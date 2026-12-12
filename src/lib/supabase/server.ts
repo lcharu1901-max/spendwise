@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { publicEnv } from "@/lib/env/public";
 
@@ -11,6 +12,9 @@ import { publicEnv } from "@/lib/env/public";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // supabase-js reads the clock (token expiry) on every auth/data call. Under Cache Components that
+  // must follow io(); it resolves immediately during requests and in Server Actions.
+  await io();
   return createServerClient(publicEnv.supabaseUrl, publicEnv.supabasePublishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),

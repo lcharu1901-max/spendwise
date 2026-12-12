@@ -43,6 +43,7 @@ substantial work; `docs/CONFIGURATION.md` covers external services.
 - Reading the clock (`new Date()`, `Date.now()`) or randomness in a Server Component requires
   `await io()` (from `next/cache`) first, inside a `<Suspense>` boundary; otherwise the request fails
   with `blocking-prerender-current-time`. All "now"-relative analytics must do this.
+- `createClient()` in `src/lib/supabase/server.ts` already calls `io()` (supabase-js reads the clock).
 - Check `node_modules/next/dist/docs/` before using an unfamiliar API.
 
 ## Commands
@@ -52,6 +53,8 @@ npm run dev          # local dev server
 npm run check        # typecheck + lint + all tests (run before every commit)
 npm run test:db      # migrations + RLS tests against PGlite (Postgres 17 WASM)
 npm run build        # production build
+npm run stack:start  # local Supabase-compatible stack without Docker (dev only)
+npm run seed:dev     # labelled sample data for demo@spendwise.local (local stack only)
 ```
 
 ## Conventions
@@ -63,3 +66,5 @@ npm run build        # production build
 - Migrations: new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit an applied one.
 - Merchant ≠ category ≠ payment method. Keep them separate everywhere.
 - Every page needs loading, empty and error states.
+- Statement import rules (what's selected, transfers, money in) live in `src/lib/import/plan.ts`;
+  never import credits as income. Writes go through `import_statement_rows` only.
