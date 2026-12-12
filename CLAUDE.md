@@ -1,0 +1,62 @@
+# SpendWise — development instructions
+
+@AGENTS.md
+
+Personal **expense-only** intelligence dashboard (INR first). Read `docs/ARCHITECTURE.md` before
+substantial work; `docs/CONFIGURATION.md` covers external services.
+
+## Non-negotiables
+
+- **Expense-only.** Never add income, salary, balance, income-vs-expense or income-based savings rate.
+- **Money is integer minor units (paise).** Use `src/lib/money.ts`: `parseToMinor` / `amountInputSchema`
+  for input, `formatMoney` for display, `sumMinor` / `allocate` for arithmetic. Never `parseFloat(x) * 100`,
+  never store or sum floats, never round-trip money through `Number.toFixed`.
+- **Spend definitions** live in `docs/ARCHITECTURE.md §5`. Only `status='completed' AND NOT is_excluded`
+  rows count. Gross spend, refunds (refund + reversal) and net spend are always reported separately.
+- **Periods** come from `src/lib/time/periods.ts` using the user's `timezone` and `week_starts_on`
+  (DB stores ISO 1=Mon..7=Sun; convert with `isoToWeekStartsOn`). Never use server-local time, never
+  `new Date().getMonth()` for user-facing periods.
+- **Comparisons** must use equivalent elapsed windows (`weekComparison` / `monthComparison`), surface
+  `isPartial` / `clamped` in the UI, and treat a zero previous value as "no % change" (`percentChange` → null).
+- **No fake data in production components.** Seed/demo data only in clearly labelled dev scripts.
+- **LLMs never compute financial numbers.** Optional LLM text may explain numbers produced by code.
+- **Potential savings ≠ actual savings.** Label projections as potential.
+- **Gmail:** read-only scope; never store email bodies/snippets; every message goes through the
+  `gmail_processed_messages` ledger; one purchase = one transaction + N `transaction_sources`.
+
+## Security
+
+- Secrets only in server modules guarded by `import "server-only"`; only `NEXT_PUBLIC_*` reach the browser.
+- User data access: `src/lib/supabase/server.ts` (RLS as the user). The admin client
+  (`src/lib/supabase/admin.ts`) bypasses RLS: use only for system-managed tables and always filter by an
+  authenticated `user_id`.
+- Verify identity with `supabase.auth.getClaims()` on the server, never `getSession()`.
+- Validate every Server Action / route handler input with Zod.
+- New tables: add `user_id`, enable RLS, add owner policies, use composite FKs `(x_id, user_id)` →
+  `(id, user_id)`, and add tests to `supabase/tests/schema.test.ts`.
+
+## Next.js 16 specifics (this is newer than most training data)
+
+- `src/proxy.ts` replaces `middleware.ts`.
+- `cacheComponents` is on: anything reading cookies/headers/session must be inside `<Suspense>`
+  (or a Server Action / Route Handler). Push dynamic access down; don't `await` the session in layouts.
+- Check `node_modules/next/dist/docs/` before using an unfamiliar API.
+
+## Commands
+
+```bash
+npm run dev          # local dev server
+npm run check        # typecheck + lint + all tests (run before every commit)
+npm run test:db      # migrations + RLS tests against PGlite (Postgres 17 WASM)
+npm run build        # production build
+```
+
+## Conventions
+
+- TypeScript strict; no `any` in domain code. Pure calculation logic lives in `src/lib/**` with
+  colocated `*.test.ts`; data access in `src/server/**`; UI in `src/components/**`.
+- UI primitives are shadcn-style source in `src/components/ui` (the shadcn registry host is not
+  reachable from the cloud dev environment, so components are written by hand in shadcn style on Radix).
+- Migrations: new file `supabase/migrations/<yyyymmddhhmmss>_<name>.sql`; never edit an applied one.
+- Merchant ≠ category ≠ payment method. Keep them separate everywhere.
+- Every page needs loading, empty and error states.
