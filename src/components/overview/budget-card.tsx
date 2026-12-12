@@ -67,7 +67,7 @@ export function BudgetCard({ data, currency }: { data: OverviewData; currency: C
               ? <><span className="font-medium text-foreground">{formatMoney(b.amount - b.spent, currency, { decimals: false })}</span> left this month</>
               : <><span className="font-medium text-danger">{formatMoney(b.spent - b.amount, currency, { decimals: false })}</span> over budget</>}
             {data.projection?.reliable && data.projection.monthEnd > b.amount && b.spent <= b.amount && (
-              <> · on current pace you may exceed it by month end</>
+              <> · at your recent daily average you may exceed it by month end (estimate)</>
             )}
           </p>
         </CardContent>

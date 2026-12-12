@@ -1,11 +1,27 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 import { cn } from "@/lib/utils";
 import { isActive, NAV_SECTIONS } from "./nav";
 
+/**
+ * The pathname of a dynamic route (e.g. /platforms/[id]) isn't known while the static shell is
+ * prerendered, so the links render without an active state first and highlight once it's known.
+ */
 export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<NavList pathname={null} onNavigate={onNavigate} />}>
+      <ActiveNavList onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+function ActiveNavList({ onNavigate }: { onNavigate?: () => void }) {
+  return <NavList pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-5">
       {NAV_SECTIONS.map((section, i) => (
@@ -14,7 +30,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             <p className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-[0.08em] text-subtle-foreground">{section.title}</p>
           )}
           {section.items.map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href);
+            const active = pathname !== null && isActive(pathname, href);
             return (
               <Link
                 key={href}

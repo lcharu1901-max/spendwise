@@ -47,8 +47,14 @@ describe("buildOverview", () => {
     expect(data.sixMonthTrend.at(-2)!.net).toBe(1299900);
   });
 
-  it("projection is flagged unreliable only in the first week", () => {
-    expect(data.projection?.reliable).toBe(true);
+  it("estimates month end from the trailing 28-day average and needs history to be reliable", () => {
+    // ₹4,500 so far; trailing 28 days hold ₹4,500 + ₹9,999 → ₹517.82/day × 19 remaining days
+    expect(data.projection).toEqual({ monthEnd: 450000 + Math.round(1449900 / 28) * 19, reliable: false });
+    const busy = buildOverview({
+      ...base, monthlyBudgetPaise: null,
+      txns: Array.from({ length: 6 }, (_, i) => tx(`t${i}`, `2026-12-0${i + 1}T05:00:00Z`, 10000)),
+    });
+    expect(busy.projection?.reliable).toBe(true);
     const early = buildOverview({ ...base, ctx: { ...ctx, now: new Date("2026-12-03T12:00:00Z") }, monthlyBudgetPaise: null, txns: [] });
     expect(early.projection?.reliable).toBe(false);
     expect(early.budget).toBeNull();

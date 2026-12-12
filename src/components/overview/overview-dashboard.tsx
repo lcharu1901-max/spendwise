@@ -84,7 +84,7 @@ export function OverviewDashboard({ data, filterError }: { data: OverviewData; f
                 <dd className="mt-1 text-sm font-medium tabular">{money(data.dailyAverage.thisMonth)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Month-end estimate</dt>
+                <dt className="text-xs text-muted-foreground" title="Spend so far plus the remaining days at your trailing 28-day daily average. Estimate only.">Month-end estimate</dt>
                 <dd className="mt-1 text-sm font-medium tabular">
                   {data.projection ? (data.projection.reliable ? money(data.projection.monthEnd) : <span className="font-normal text-muted-foreground">Too early</span>) : "—"}
                 </dd>

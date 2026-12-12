@@ -18,6 +18,8 @@ substantial work; `docs/CONFIGURATION.md` covers external services.
   `new Date().getMonth()` for user-facing periods.
 - **Comparisons** must use equivalent elapsed windows (`weekComparison` / `monthComparison`), surface
   `isPartial` / `clamped` in the UI, and treat a zero previous value as "no % change" (`percentChange` → null).
+- **Month-end estimates** come from `src/lib/analytics/estimate.ts` (so far + trailing 28-day average), never a
+  linear extrapolation of month-to-date. Leading periods with no data are trimmed, not shown as ₹0.
 - **No fake data in production components.** Seed/demo data only in clearly labelled dev scripts.
 - **LLMs never compute financial numbers.** Optional LLM text may explain numbers produced by code.
 - **Potential savings ≠ actual savings.** Label projections as potential.

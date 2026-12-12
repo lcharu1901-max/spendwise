@@ -6,9 +6,10 @@
  */
 import { averageMinor, type CurrencyCode, type Paise } from "@/lib/money";
 import {
-  elapsedDays, lastMonths, localDayCount, monthComparison, monthRange, toLocalISODate,
+  lastMonths, localDayCount, monthComparison, monthRange, toLocalISODate,
   weekComparison, weekRange, type PeriodContext, type Range,
 } from "@/lib/time/periods";
+import { monthEndEstimate, estimateFetchStart } from "./estimate";
 import { breakdown, compareTotals, totals, type PeriodComparison, type SpendTxn, type Totals } from "./summary";
 
 export interface CategoryRef { id: string; name: string; icon: string | null; color: string | null }
@@ -120,12 +121,9 @@ export function buildOverview(input: OverviewInput): OverviewData {
     progressLabel: wc.isPartial ? `${weekElapsedDays} of ${weekDays} days` : null,
   };
 
-  // Projection: linear pace over exact elapsed time. Flagged unreliable in the first week.
-  const exactElapsed = elapsedDays(mc.current, tz);
-  const projection =
-    mc.isPartial && exactElapsed > 0
-      ? { monthEnd: Math.round((thisMonthT.net / exactElapsed) * monthDays), reliable: exactElapsed >= 7 }
-      : null;
+  // Month-end estimate: spend so far + remaining days at the trailing 28-day daily average (see estimate.ts).
+  const est = monthEndEstimate(txns, ctx);
+  const projection = mc.isPartial && est ? { monthEnd: est.monthEnd, reliable: est.reliable } : null;
 
   let budget: OverviewData["budget"] = null;
   if (input.monthlyBudgetPaise && input.monthlyBudgetPaise > 0) {
@@ -219,5 +217,5 @@ export function buildOverview(input: OverviewInput): OverviewData {
 /** Earliest instant the overview needs rows from (6-month trend start or filter start). */
 export function overviewFetchStart(ctx: OverviewInput["ctx"], filter: Range): Date {
   const sixStart = lastMonths(ctx, 6)[0]!.start;
-  return new Date(Math.min(sixStart.getTime(), filter.start.getTime(), weekRange(ctx, -1).start.getTime()));
+  return new Date(Math.min(sixStart.getTime(), filter.start.getTime(), weekRange(ctx, -1).start.getTime(), estimateFetchStart(ctx).getTime()));
 }

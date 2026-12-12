@@ -70,7 +70,8 @@ src/
     env/                    validated env (server vs public split)     ✅ Phase 1
     supabase/               browser / server / admin / proxy clients   ✅ Phase 1
     analytics/              summary, overview view model, URL filters  ✅ Phase 2
-                            comparison + trend engines                 (Phase 4–5)
+                            compare, periodic, platforms, estimate     ✅ Phase 4
+                            trend classifier                           (Phase 5)
     insights/               rule-based insights + savings calculator   (Phase 5)
     merchants/              normalisation rules + alias matching       ✅ Phase 3
     transactions/           validation schemas, dedupe, list filters   ✅ Phase 3
@@ -149,6 +150,29 @@ unit-tested.
 - Any comparison whose current window is still open is flagged `isPartial` and labelled *"so far"* in the UI —
   never presented as a final result.
 - Custom ranges of unequal length are compared by daily average, with totals shown for reference.
+
+### 5.1 Analytics and comparison engine — Phase 4
+
+- **Comparison basis** (`lib/analytics/compare.ts`): when both windows cover the same number of local days the
+  headline compares **totals**; otherwise (clamped months, unequal custom ranges) it compares **daily
+  averages**, and the UI names the basis. Modes: this week, this month (both elapsed-equivalent), last week,
+  last month (complete periods, so a 30- vs 31-day pair uses daily averages), and custom A vs B (B defaults to
+  the equal-length period immediately before A; max 366 days; no future dates).
+- A zero previous value gives no %: the UI says "No spend in the earlier period". Refund differences are shown
+  separately. Partial windows carry a **Provisional** badge.
+- **Movers** (category / merchant) are classified new / stopped / up / down / flat on the same basis.
+- **Cumulative chart**: current window solid, previous window dashed, by day index; when the current period is
+  partial the previous line runs the full period so the remaining gap is visible.
+- **Weekly / monthly series** (`periodic.ts`): every period carries a daily average over its elapsed local
+  days; period-on-period change uses that average (fair across 28–31-day months and the open period).
+  Periods before the first transaction are trimmed (they are "no data yet", not ₹0 spend); averages use only
+  complete periods that have data. Weekday pattern averages over the last 8 complete weeks.
+- **Platforms** (`platforms.ts`): per merchant net, share, orders per week, average order, change vs the
+  matching previous window (`previousWindow`), and a 6-month sparkline.
+- **Month-end estimate** (`estimate.ts`): spend so far + remaining days × the trailing 28-complete-day daily
+  average. Not a linear extrapolation of month-to-date (a ₹25,000 rent payment on the 1st would otherwise be
+  multiplied by ~30). Shown as "Too early" until the trailing window holds ≥ 5 expenses; always labelled
+  "Estimate only".
 
 **Spending trend (last 4 complete weeks)** — computed on weekly net spend (equal-length weeks, so totals
 are comparable; daily averages are used if any week is partial due to account start date).
@@ -258,8 +282,8 @@ connections in time-boxed batches; each run is resumable because progress is che
 | 1 | Requirements, architecture, schema + RLS, env, core libs, project setup | ✅ |
 | 2 | Design system, sidebar navigation, auth pages, dashboard UI | ✅ |
 | 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | ✅ |
-| 4 | Weekly / monthly / platform analytics, comparison engine | next |
-| 5 | Budgets + alerts, spending trend, insights engine, savings calculator | |
+| 4 | Weekly / monthly / platform analytics, comparison engine | ✅ |
+| 5 | Budgets + alerts, spending trend, insights engine, savings calculator | next |
 | 6 | Gmail OAuth, extraction, background + manual sync, review queue | |
 | 7 | Subscriptions, savings goals, heatmap, export | |
 | 8 | Tests, security review, deployment | |
