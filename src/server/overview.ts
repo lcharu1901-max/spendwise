@@ -5,24 +5,8 @@ import { resolveFilter, type ResolvedFilter } from "@/lib/analytics/filters";
 import { monthRange, toLocalISODate } from "@/lib/time/periods";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "./profile";
+import { fetchOverallBudget } from "./budgets";
 import { fetchTransactions } from "./spend-data";
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-/** Overall budget effective this month: this month's row, else the latest earlier recurring row. */
-async function fetchMonthlyBudget(supabase: Supabase, monthStartISO: string): Promise<number | null> {
-  const { data, error } = await supabase
-    .from("budgets")
-    .select("month, amount_paise, is_recurring")
-    .is("category_id", null)
-    .lte("month", monthStartISO)
-    .order("month", { ascending: false })
-    .limit(1);
-  if (error) throw new Error(`Could not load budget (${error.code})`);
-  const row = data?.[0];
-  if (!row) return null;
-  return row.month === monthStartISO || row.is_recurring ? Number(row.amount_paise) : null;
-}
 
 export async function getOverview(searchParams: Record<string, string | string[] | undefined>): Promise<{ data: OverviewData; filter: ResolvedFilter }> {
   const profile = await getProfile();
@@ -37,7 +21,7 @@ export async function getOverview(searchParams: Record<string, string | string[]
     supabase.from("categories").select("id, name, icon, color"),
     supabase.from("merchants").select("id, name"),
     supabase.from("payment_methods").select("id, name"),
-    fetchMonthlyBudget(supabase, toLocalISODate(monthRange(ctx).start, profile.timezone)),
+    fetchOverallBudget(supabase, toLocalISODate(monthRange(ctx).start, profile.timezone)),
   ]);
   for (const r of [categories, merchants, paymentMethods]) if (r.error) throw new Error(`Could not load reference data (${r.error.code})`);
 

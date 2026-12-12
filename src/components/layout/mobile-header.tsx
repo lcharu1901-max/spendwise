@@ -9,7 +9,7 @@ import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Top bar + slide-over navigation below the lg breakpoint. */
-export function MobileHeader({ userSlot }: { userSlot: ReactNode }) {
+export function MobileHeader({ userSlot, alertsSlot }: { userSlot: ReactNode; alertsSlot: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md lg:hidden">
@@ -34,7 +34,10 @@ export function MobileHeader({ userSlot }: { userSlot: ReactNode }) {
       <Link href="/" aria-label="SpendWise home">
         <Logo />
       </Link>
-      <ThemeToggle />
+      <div className="flex items-center gap-0.5">
+        {alertsSlot}
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

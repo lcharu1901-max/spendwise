@@ -90,3 +90,15 @@ for (let m = 2; m >= 0; m--) {
 const { error } = await db.from("transactions").insert(rows);
 if (error) throw error;
 console.log(`inserted ${rows.length} SAMPLE transactions for ${EMAIL} (password: ${PASSWORD}) — development only`);
+
+// Sample recurring budgets from two months ago (development only), then evaluate alerts.
+const startMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1)).toISOString().slice(0, 10);
+const { data: me } = await db.auth.getUser();
+const budgets = [[null, 6000000], [cat["food-delivery"], 800000], [cat["shopping"], 600000]].map(([category_id, amount_paise]) => ({
+  user_id: me.user.id, month: startMonth, category_id, amount_paise, is_recurring: true, active: true, alert_thresholds: [70, 85, 100],
+}));
+const b = await db.from("budgets").upsert(budgets, { onConflict: "user_id,month,category_id" });
+if (b.error) throw b.error;
+const r = await db.rpc("refresh_budget_alerts");
+if (r.error) throw r.error;
+console.log(`upserted ${budgets.length} sample budgets from ${startMonth}; ${r.data} new alert(s)`);

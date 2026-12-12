@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { refreshBudgetAlerts } from "@/server/alerts";
 import { z } from "zod";
 import { amountInputSchema } from "@/lib/money";
 import { toLocalISODate } from "@/lib/time/periods";
@@ -25,7 +26,9 @@ export type SaveResult = ActionResult<{ id: string }> | { ok: false; error: stri
 
 const idSchema = z.uuid();
 
-function revalidateAll() {
+/** Spend changed: re-check budget alerts, then refresh every page. */
+async function revalidateAll() {
+  await refreshBudgetAlerts(await createClient());
   revalidatePath("/", "layout");
 }
 
@@ -111,7 +114,7 @@ export async function createTransaction(_prev: SaveResult | null, formData: Form
 
   const { data, error } = await supabase.from("transactions").insert({ ...row, source: "manual" }).select("id").single();
   if (error) return dbFailure(error, "Couldn't save the transaction.");
-  revalidateAll();
+  await revalidateAll();
   return { ok: true, data: { id: data.id }, message: "Transaction added" };
 }
 
@@ -132,7 +135,7 @@ export async function updateTransaction(id: string, _prev: SaveResult | null, fo
 
   const { error } = await supabase.from("transactions").update(row).eq("id", id);
   if (error) return dbFailure(error, "Couldn't update the transaction.");
-  revalidateAll();
+  await revalidateAll();
   return { ok: true, data: { id }, message: "Transaction updated" };
 }
 
@@ -143,7 +146,7 @@ export async function deleteTransaction(id: string): Promise<ActionResult> {
   const { error, count } = await supabase.from("transactions").delete({ count: "exact" }).eq("id", id);
   if (error) return dbFailure(error, "Couldn't delete the transaction.");
   if (!count) return { ok: false, error: "Transaction not found." };
-  revalidateAll();
+  await revalidateAll();
   return { ok: true, message: "Transaction deleted" };
 }
 
@@ -202,7 +205,7 @@ export async function recordRefund(originalId: string, _prev: ActionResult<{ id:
     .select("id")
     .single();
   if (error) return dbFailure(error, "Couldn't record the refund.");
-  revalidateAll();
+  await revalidateAll();
   return { ok: true, data: { id: data.id }, message: parsed.data.kind === "reversal" ? "Reversal recorded" : "Refund recorded" };
 }
 

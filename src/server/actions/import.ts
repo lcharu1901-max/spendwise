@@ -8,6 +8,7 @@
  */
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { refreshBudgetAlerts } from "@/server/alerts";
 import { z } from "zod";
 import {
   detectDateOrder, detectMapping, extractRows, MAX_FILE_BYTES, readCsv,
@@ -292,6 +293,7 @@ export async function commitCsvImport(fd: FormData): Promise<ActionResult<Import
     await supabase.from("import_batches").update({ status: "failed", error_message: res.error.code ?? "error" }).eq("id", batch.data.id);
     return dbFailure(res.error, "The import failed. Nothing was saved.");
   }
+  await refreshBudgetAlerts(supabase);
   revalidatePath("/", "layout");
   const { imported, skipped } = res.data;
   return {
@@ -311,6 +313,7 @@ export async function undoImport(batchId: string): Promise<ActionResult<{ remove
     if (error.hint === "batch_not_completed") return { ok: false, error: "That import was already undone." };
     return dbFailure(error, "Couldn't undo the import.");
   }
+  await refreshBudgetAlerts(supabase);
   revalidatePath("/", "layout");
   const removed = Number(data);
   return { ok: true, data: { removed }, message: `Removed ${removed} imported transaction${removed === 1 ? "" : "s"}.` };
