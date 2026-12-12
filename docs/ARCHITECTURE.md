@@ -69,7 +69,8 @@ src/
     crypto/tokens.ts        AES-256-GCM token encryption               ✅ Phase 1
     env/                    validated env (server vs public split)     ✅ Phase 1
     supabase/               browser / server / admin / proxy clients   ✅ Phase 1
-    analytics/              aggregation + comparison + trend engines   (Phase 4–5)
+    analytics/              summary, overview view model, URL filters  ✅ Phase 2
+                            comparison + trend engines                 (Phase 4–5)
     insights/               rule-based insights + savings calculator   (Phase 5)
     merchants/              normalisation rules + alias matching       (Phase 3)
     transactions/           validation schemas, dedupe, CSV mapping    (Phase 3)
@@ -200,7 +201,21 @@ extracted fields. Never the body or snippet.
 **Background sync** — Vercel Cron → `/api/cron/gmail-sync` (Bearer `CRON_SECRET`) processes the stalest
 connections in time-boxed batches; each run is resumable because progress is checkpointed per message.
 
-## 9. Security checklist (verified in Phase 8)
+## 9. Design system (Phase 2)
+
+- Tokens in `src/app/globals.css` (shadcn-compatible names). Near-black / paper neutrals, one violet
+  accent (`#9887ef` dark / `#6a4ce2` light, validated ≥ 3:1 against the card surfaces), reserved status
+  colours. **Spend semantics:** an increase uses `danger`, a decrease `success`, always with an arrow and
+  words (`components/overview/delta.tsx`).
+- Charts: one hue for magnitude (ranked bars, monthly columns); colour never encodes rank. Columns ≤ 24px
+  with 4px rounded tops, hairline grid, dashed reference line labelled with its value, tooltips on hover.
+  The current month is a lighter step and labelled "so far".
+- Shell: static sidebar (prerendered) + user slot streamed behind `<Suspense>`; slide-over nav below `lg`.
+- `/preview` renders the real Overview components from labelled, deterministic sample data
+  (`src/dev/preview-data.ts`) through the same `buildOverview`. It 404s in production unless
+  `SPENDWISE_ENABLE_PREVIEW=true`.
+
+## 10. Security checklist (verified in Phase 8)
 
 - RLS on every table; tested with PGlite (`supabase/tests/schema.test.ts`).
 - Composite FKs prevent cross-tenant references.
@@ -211,13 +226,13 @@ connections in time-boxed batches; each run is resumable because progress is che
 - Cron endpoint requires bearer secret; constant-time comparison.
 - CSV import: size + row limits, formula-injection-safe export.
 
-## 10. Phase plan
+## 11. Phase plan
 
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Requirements, architecture, schema + RLS, env, core libs, project setup | ✅ |
-| 2 | Design system, sidebar navigation, auth pages, dashboard UI | next |
-| 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | |
+| 2 | Design system, sidebar navigation, auth pages, dashboard UI | ✅ |
+| 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | next |
 | 4 | Weekly / monthly / platform analytics, comparison engine | |
 | 5 | Budgets + alerts, spending trend, insights engine, savings calculator | |
 | 6 | Gmail OAuth, extraction, background + manual sync, review queue | |

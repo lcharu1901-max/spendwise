@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env/public";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/setup"];
+// /preview renders labelled sample data only; the page itself 404s in production unless enabled.
+const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/setup", "/preview"];
 
 /**
  * Refreshes the Supabase session cookie on every matched request and redirects

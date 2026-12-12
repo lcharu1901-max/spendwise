@@ -16,6 +16,7 @@ npm run dev
 ```
 
 Without configuration the app redirects to `/setup`, which lists what is missing.
+In development, `/preview` shows the dashboard with clearly labelled sample data.
 
 ## Docs
 
@@ -25,4 +26,4 @@ Without configuration the app redirects to `/setup`, which lists what is missing
 
 ## Status
 
-Phase 1 of 8 complete (foundation). See the phase plan in `docs/ARCHITECTURE.md`.
+Phases 1–2 of 8 complete (foundation; design system, navigation, auth and Overview dashboard). See the phase plan in `docs/ARCHITECTURE.md`.

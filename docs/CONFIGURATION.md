@@ -19,6 +19,8 @@ Copy `.env.example` → `.env.local` (never commit it). On Vercel, set the same 
 | `TOKEN_ENCRYPTION_KEY_PREVIOUS` | rotation only | **never** | the old key, while re-encrypting |
 | `CRON_SECRET` | Gmail auto-sync | **never** | `openssl rand -hex 32`. Vercel sends it as `Authorization: Bearer …` to cron routes |
 
+| `SPENDWISE_ENABLE_PREVIEW` | no | no | `true` only for demo deployments. Enables `/preview` (labelled sample data) in production builds |
+
 Visit `/setup` in the running app to see which variables are present (values are never shown).
 
 ## Supabase

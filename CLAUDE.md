@@ -40,6 +40,9 @@ substantial work; `docs/CONFIGURATION.md` covers external services.
 - `src/proxy.ts` replaces `middleware.ts`.
 - `cacheComponents` is on: anything reading cookies/headers/session must be inside `<Suspense>`
   (or a Server Action / Route Handler). Push dynamic access down; don't `await` the session in layouts.
+- Reading the clock (`new Date()`, `Date.now()`) or randomness in a Server Component requires
+  `await io()` (from `next/cache`) first, inside a `<Suspense>` boundary; otherwise the request fails
+  with `blocking-prerender-current-time`. All "now"-relative analytics must do this.
 - Check `node_modules/next/dist/docs/` before using an unfamiliar API.
 
 ## Commands
