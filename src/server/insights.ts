@@ -1,6 +1,6 @@
 import "server-only";
 import { totals } from "@/lib/analytics/summary";
-import { spendingTrend } from "@/lib/analytics/trend";
+import { spendingTrend, TREND_EXCLUDED_SLUGS } from "@/lib/analytics/trend";
 import { budgetStatus, effectiveBudgets } from "@/lib/budgets/budgets";
 import { buildInsights, insightsFetchStart } from "@/lib/insights/rules";
 import { baselineMonths, buildBaselines } from "@/lib/insights/savings";
@@ -29,7 +29,8 @@ export async function getInsights() {
   for (const r of [cats, merchants]) if (r.error) throw new Error(`Could not load reference data (${r.error.code})`);
   const categories = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, slug: c.slug, icon: c.icon, isDiscretionary: c.is_discretionary }));
 
-  const trend = spendingTrend(txns, ctx, dataStart);
+  const fixed = new Set(categories.filter((c) => (TREND_EXCLUDED_SLUGS as readonly string[]).includes(c.slug)).map((c) => c.id));
+  const trend = spendingTrend(txns, ctx, dataStart, fixed);
   const month = monthRange(ctx);
   const days = localDayCount(month, tz);
   const elapsed = localDayCount({ start: month.start, end: now }, tz);

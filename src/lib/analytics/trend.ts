@@ -9,6 +9,8 @@
  *     direction (filters alternating noise such as 3-then-4 shopping trips a week).
  *   ≤ −5 %/week, consistent and shifted → Improving; ≥ +5 %/week, consistent and shifted → Worsening;
  *   else Stable.
+ * Fixed monthly obligations (rent, bills, education fees — `TREND_EXCLUDED_SLUGS`) are left out: they
+ * land in one week of each month and would make every fourth week look like a spike.
  * Fewer than 3 weeks with data → "insufficient". Lower spending is "Improving" (expense-only app).
  */
 import { averageMinor, type Paise } from "@/lib/money";
@@ -18,6 +20,8 @@ import { totals, type SpendTxn } from "./summary";
 export const TREND_WEEKS = 4;
 export const TREND_THRESHOLD = 0.05;
 export const TREND_MIN_SHIFT = 0.1;
+/** Category slugs excluded from the trend (fixed monthly obligations). */
+export const TREND_EXCLUDED_SLUGS = ["rent-housing", "bills-utilities", "education"] as const;
 
 export type TrendStatus = "improving" | "worsening" | "stable" | "insufficient";
 
@@ -45,8 +49,9 @@ export interface Trend {
  * @param dataStart instant of the user's first counted transaction (or account creation); weeks
  *        before it have no data. Pass null when unknown (every week counts as covered).
  */
-export function spendingTrend(txns: readonly SpendTxn[], c: PeriodContext, dataStart: Date | null): Trend {
+export function spendingTrend(allTxns: readonly SpendTxn[], c: PeriodContext, dataStart: Date | null, excludeCategoryIds: ReadonlySet<string> = new Set()): Trend {
   const tz = c.timezone;
+  const txns = excludeCategoryIds.size ? allTxns.filter((t) => !t.categoryId || !excludeCategoryIds.has(t.categoryId)) : allTxns;
   const weeks: TrendWeek[] = lastCompleteWeeks(c, TREND_WEEKS).map((r) => {
     const start = toLocalISODate(r.start, tz);
     const end = toLocalISODate(new Date(r.end.getTime() - 1), tz);

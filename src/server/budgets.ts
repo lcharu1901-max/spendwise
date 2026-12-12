@@ -109,6 +109,10 @@ export async function getBudgetsPage(searchParams: Record<string, string | strin
     };
   }));
 
+  // Months before any spending or budget are "no data yet", not ₹0 (keep at least the selected month).
+  const firstUseful = history.findIndex((h) => h.net !== 0 || h.budget !== null);
+  const trimmedHistory = history.slice(firstUseful === -1 ? history.length - 1 : Math.min(firstUseful, history.length - 1));
+
   const alertsRes = await supabase.from("alerts")
     .select("id, severity, title, payload, created_at, read_at")
     .eq("kind", "budget_threshold").eq("payload->>month", month.slice(0, 7))
@@ -116,7 +120,7 @@ export async function getBudgetsPage(searchParams: Record<string, string | strin
 
   return {
     profile, month, currentMonth, nextMonth, earliest, days, elapsed,
-    overall, categoryLines, unbudgeted, history,
+    overall, categoryLines, unbudgeted, history: trimmedHistory,
     overallSuggestion: suggestionFor(null),
     categories: categories.filter((c) => !c.is_archived).map((c) => ({ id: c.id, name: c.name })),
     alerts: alertsRes.data ?? [],

@@ -71,8 +71,9 @@ src/
     supabase/               browser / server / admin / proxy clients   ✅ Phase 1
     analytics/              summary, overview view model, URL filters  ✅ Phase 2
                             compare, periodic, platforms, estimate     ✅ Phase 4
-                            trend classifier                           (Phase 5)
-    insights/               rule-based insights + savings calculator   (Phase 5)
+                            trend classifier                           ✅ Phase 5
+    insights/               rule-based insights + savings calculator   ✅ Phase 5
+    budgets/                effective budgets, status, suggestions      ✅ Phase 5
     merchants/              normalisation rules + alias matching       ✅ Phase 3
     transactions/           validation schemas, dedupe, list filters   ✅ Phase 3
     import/                 CSV parsing (csv.ts) + import planning     ✅ Phase 3
@@ -151,6 +152,23 @@ unit-tested.
   never presented as a final result.
 - Custom ranges of unequal length are compared by daily average, with totals shown for reference.
 
+### 5.2 Budgets, alerts and insights — Phase 5
+
+- **Budgets** (`lib/budgets/budgets.ts`, mirrored by SQL `effective_budgets`): a row applies to its month; a
+  recurring row carries forward until a later row for the same category replaces it; an inactive row
+  ("removed from this month on") stops it without rewriting history. Tracked on net spend.
+- **Alerts**: `refresh_budget_alerts()` (security definer, pinned to `auth.uid()`) inserts at most one alert
+  per budget per run — the highest crossed threshold — with `dedupe_key budget:<category|overall>:<yyyy-mm>:<pct>`,
+  so re-runs and races never duplicate. Called after every transaction/import/budget change; users can only
+  set `read_at`. Shown in the header bell and on the Budgets page.
+- **Insights** (`lib/insights/rules.ts`): deterministic rules with minimum-evidence guards — trend, budget over
+  / ahead of pace, category spike (per-day vs previous complete months), food-delivery frequency, small repeat
+  purchases, unusually large expense (≥ 3× category median), weekend skew, late-night orders, short rides,
+  merchant concentration. Numbers come from code only.
+- **Potential savings** (`lib/insights/savings.ts`): baseline = average of complete months fully after your
+  data starts; reduction by % or by fewer orders/week × average order, capped at the baseline. Always labelled
+  "Potential, not actual".
+
 ### 5.1 Analytics and comparison engine — Phase 4
 
 - **Comparison basis** (`lib/analytics/compare.ts`): when both windows cover the same number of local days the
@@ -174,11 +192,12 @@ unit-tested.
   multiplied by ~30). Shown as "Too early" until the trailing window holds ≥ 5 expenses; always labelled
   "Estimate only".
 
-**Spending trend (last 4 complete weeks)** — computed on weekly net spend (equal-length weeks, so totals
-are comparable; daily averages are used if any week is partial due to account start date).
-Classification uses the least-squares slope relative to the 4-week mean plus a consistency check
-(≥ 2 of 3 week-on-week moves in the same direction). Planned thresholds: slope/mean ≤ −5 %/week →
-Improving, ≥ +5 %/week → Worsening, else Stable; fewer than 3 weeks with data → "Not enough data".
+**Spending trend (last 4 complete weeks)** — `lib/analytics/trend.ts`, on the DAILY AVERAGE net spend of each
+week (a week cut short by the start of your data uses its covered days). Least-squares slope relative to the
+mean; Improving if ≤ −5 %/week, Worsening if ≥ +5 %/week, but only when ≥ 2 of 3 week-on-week moves agree AND
+the later two weeks differ from the earlier two by ≥ 10 % in the same direction (filters alternating noise);
+else Stable. Fewer than 3 weeks with data → "Not enough data". Rent, bills and education fees are excluded
+(they land in one week of the month).
 
 ## 6. Merchant normalisation
 
@@ -283,7 +302,7 @@ connections in time-boxed batches; each run is resumable because progress is che
 | 2 | Design system, sidebar navigation, auth pages, dashboard UI | ✅ |
 | 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | ✅ |
 | 4 | Weekly / monthly / platform analytics, comparison engine | ✅ |
-| 5 | Budgets + alerts, spending trend, insights engine, savings calculator | next |
-| 6 | Gmail OAuth, extraction, background + manual sync, review queue | |
+| 5 | Budgets + alerts, spending trend, insights engine, savings calculator | ✅ |
+| 6 | Gmail OAuth, extraction, background + manual sync, review queue | next |
 | 7 | Subscriptions, savings goals, heatmap, export | |
 | 8 | Tests, security review, deployment | |

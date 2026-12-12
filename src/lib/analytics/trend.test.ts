@@ -33,6 +33,12 @@ describe("spendingTrend", () => {
     expect(spendingTrend(weekly([50000, 50000, 200000, 40000]), c, null).status).toBe("stable");
   });
 
+  it("leaves out excluded (fixed-cost) categories", () => {
+    const rent = { ...tx("2026-12-08", 2500000), categoryId: "rent" };
+    expect(spendingTrend([...weekly([70000, 70000, 70000, 70000]), rent], c, null).weeks[3]!.net).toBe(2570000);
+    expect(spendingTrend([...weekly([70000, 70000, 70000, 70000]), rent], c, null, new Set(["rent"])).weeks[3]!.net).toBe(70000);
+  });
+
   it("deducts refunds", () => {
     const t = spendingTrend([...weekly([70000, 70000, 70000, 70000]), tx("2026-12-08", 35000, "refund")], c, null);
     expect(t.weeks[3]!.net).toBe(35000);

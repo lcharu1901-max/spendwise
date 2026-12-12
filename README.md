@@ -37,4 +37,4 @@ See `scripts/local-stack/README.md`. Development only.
 
 ## Status
 
-Phases 1–4 of 8 complete (foundation; design system, navigation, auth and Overview dashboard; transactions, refunds, categories, merchants, payment methods and CSV statement import; weekly/monthly analytics, platform analytics and the spending comparison engine). See the phase plan in `docs/ARCHITECTURE.md`.
+Phases 1–5 of 8 complete (foundation; design system, navigation, auth and Overview dashboard; transactions, refunds, categories, merchants, payment methods and CSV statement import; weekly/monthly analytics, platform analytics the spending comparison engine; budgets with alerts, the 4-week trend, rule-based insights and the potential-savings calculator). See the phase plan in `docs/ARCHITECTURE.md`.

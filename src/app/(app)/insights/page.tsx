@@ -50,7 +50,7 @@ function TrendCard({ trend, currency }: { trend: Trend; currency: CurrencyCode }
           ))}
         </div>
         <p className="text-xs text-subtle-foreground">
-          Improving or Worsening needs a change of at least 5% a week, in a consistent direction, with the later two weeks at least 10% different from the earlier two. Daily averages keep a part-week at the start of your data from looking like a drop.
+          Improving or Worsening needs a change of at least 5% a week, in a consistent direction, with the later two weeks at least 10% different from the earlier two. Rent, bills and education fees are left out because they land in one week of the month. Daily averages keep a part-week at the start of your data from looking like a drop.
         </p>
       </CardContent>
     </Card>
