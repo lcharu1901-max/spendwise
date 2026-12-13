@@ -1,15 +1,13 @@
-import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/empty-state";
+import { GmailPanel } from "@/components/gmail/gmail-panel";
+import { getGmailSettings } from "@/server/gmail/status";
 import { PageHeader } from "@/components/layout/page-header";
 import { CategoriesManager } from "@/components/settings/categories-manager";
 import { MerchantsManager } from "@/components/settings/merchants-manager";
 import { PaymentMethodsManager } from "@/components/settings/payment-methods-manager";
 import { ProfileForm } from "@/components/settings/profile-form";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { getProfile } from "@/server/profile";
@@ -26,7 +24,7 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
-async function TabContent({ tab }: { tab: TabKey }) {
+async function TabContent({ tab, params }: { tab: TabKey; params: { error?: string; connected?: string } }) {
   switch (tab) {
     case "profile": {
       const p = await getProfile();
@@ -40,21 +38,17 @@ async function TabContent({ tab }: { tab: TabKey }) {
     }
     case "payment-methods":
       return <PaymentMethodsManager methods={await getPaymentMethods()} />;
-    case "gmail":
-      return (
-        <Card>
-          <CardContent>
-            <EmptyState icon={Mail} title="Gmail import arrives in Phase 6" action={<Badge variant="neutral">Not connected</Badge>}>
-              Connect Gmail with read-only access to pick up order, payment and bank alerts automatically. Uncertain matches will go to a review queue; email bodies are never stored.
-            </EmptyState>
-          </CardContent>
-        </Card>
-      );
+    case "gmail": {
+      const d = await getGmailSettings();
+      return <GmailPanel d={d} error={params.error} connected={params.connected === "1"} />;
+    }
   }
 }
 
 async function Tabs({ searchParams }: { searchParams: PageProps<"/settings">["searchParams"] }) {
-  const raw = (await searchParams).tab;
+  const sp = await searchParams;
+  const raw = sp.tab;
+  const params = { error: typeof sp.error === "string" ? sp.error : undefined, connected: typeof sp.connected === "string" ? sp.connected : undefined };
   const tab: TabKey = TABS.some((t) => t.key === raw) ? (raw as TabKey) : "profile";
   return (
     <>
@@ -69,7 +63,7 @@ async function Tabs({ searchParams }: { searchParams: PageProps<"/settings">["se
         ))}
       </nav>
       <Suspense key={tab} fallback={<div className="space-y-2">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12 rounded-lg" />)}</div>}>
-        <TabContent tab={tab} />
+        <TabContent tab={tab} params={params} />
       </Suspense>
     </>
   );
