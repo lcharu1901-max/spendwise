@@ -77,7 +77,7 @@ src/
     merchants/              normalisation rules + alias matching       ✅ Phase 3
     transactions/           validation schemas, dedupe, list filters   ✅ Phase 3
     import/                 CSV parsing (csv.ts) + import planning     ✅ Phase 3
-    gmail/                  OAuth, client, classifiers, extractors     (Phase 6)
+    gmail/                  MIME decode, classify/extract, matching    ✅ Phase 6
     subscriptions/          recurrence detection                       (Phase 7)
   server/                   data-access layer (queries + actions), server-only
   types/database.ts         generated Supabase types
@@ -251,8 +251,10 @@ and composite FKs reject other users' ids). Each import is an `import_batches` r
    use search queries). `access_type=offline`, `prompt=consent`, PKCE + `state` cookie.
 2. **Initial sync** — `messages.list` with a sender/subject query (bank alert domains, UPI apps, receipt
    keywords) bounded by `after:` date (default 90 days), paginated in batches.
-3. **Incremental sync** — store `historyId`; later runs call `history.list(startHistoryId, historyTypes=messageAdded)`.
-   If Google returns 404 (history expired), fall back to a bounded `messages.list` since `last_synced_at`.
+3. **Incremental sync** — the same bounded query from `last_synced_at` minus a 2-day overlap; the ledger makes
+   re-reads free, and `historyId` is recorded. (Chosen over `history.list`, which returns every new email
+   and expires; the query keeps reads to candidate senders/subjects.) A run cut short by its time budget
+   leaves `last_synced_at` unchanged and resumes from the ledger.
 4. **Per message** — skip if in `gmail_processed_messages`; fetch `format=full`; classify (bank debit, card
    alert, UPI, order confirmation, receipt, refund, failed/pending, promo/irrelevant); run an extractor;
    compute confidence; discard body from memory after extraction.
@@ -262,6 +264,14 @@ and composite FKs reject other users' ids). Each import is an `import_batches` r
 6. **Record** — ledger row per message, counters + error list on `gmail_sync_history`, alerts on failure;
    `invalid_grant` → connection `needs_reauth`.
 7. **Disconnect** — revoke at `https://oauth2.googleapis.com/revoke`, delete tokens, mark `revoked`.
+
+**Implemented (Phase 6)**: `lib/gmail/{mime,parse,match}.ts` (pure, tested with synthetic emails),
+`server/gmail/{google,tokens,sync-core,sync,status}.ts`, routes `/api/gmail/oauth/{start,callback}` and
+`/api/cron/gmail-sync`, Settings → Gmail and `/transactions/review`. Matching is cross-source (a Gmail alert
+attaches to a statement-imported or manual transaction) and conservative: different 12-digit UPI references
+or different known merchants never merge; a second alert of the same type is penalised (two ₹250 coffees).
+Unknown sender domains are capped at 0.69 confidence, so a spoofed alert can only reach review.
+`npm run test:it` runs the sync against the local stack with a fake mailbox.
 
 Stored per email: message id, sender domain, subject (≤ 300 chars, review queue only), internal date and the
 extracted fields. Never the body or snippet.
@@ -303,6 +313,6 @@ connections in time-boxed batches; each run is resumable because progress is che
 | 3 | Transactions CRUD, categories, merchants + normalisation, CSV import, dedupe, refunds | ✅ |
 | 4 | Weekly / monthly / platform analytics, comparison engine | ✅ |
 | 5 | Budgets + alerts, spending trend, insights engine, savings calculator | ✅ |
-| 6 | Gmail OAuth, extraction, background + manual sync, review queue | next |
-| 7 | Subscriptions, savings goals, heatmap, export | |
+| 6 | Gmail OAuth, extraction, background + manual sync, review queue | ✅ |
+| 7 | Subscriptions, savings goals, heatmap, export | next |
 | 8 | Tests, security review, deployment | |

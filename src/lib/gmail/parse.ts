@@ -78,6 +78,7 @@ export function classify(e: Pick<DecodedEmail, "subject" | "text" | "senderDomai
   const isDebit = RX.debit.test(head);
   if (RX.credit.test(subj) && !isDebit) return "irrelevant"; // money in: never income in this app
   if (RX.pending.test(subj)) return "pending";
+  if (trust === "payment" && RX.paymentConf.test(subj)) return "payment_confirmation"; // wallet/UPI app receipt
   if (trust === "bank" || trust === "payment") {
     if (isDebit && RX.upi.test(head)) return "upi_alert";
     if (isDebit && RX.card.test(head)) return "card_alert";

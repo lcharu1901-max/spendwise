@@ -158,7 +158,9 @@ export async function processMessage(ctx: SyncContext, refs: Refs, msg: GmailMes
     await check(ctx.db.from("transaction_sources").insert({ user_id: ctx.userId, transaction_id: d.transactionId, source: "gmail", external_id: msg.id, evidence_type: x.evidenceType ?? "other", confidence: x.confidence }), "attach evidence");
     // Fill gaps on the existing transaction; never overwrite what the user set.
     const patch: Record<string, unknown> = {};
-    if (match && !match.txn.reference && reference) patch.reference = reference.slice(0, 120);
+    // Bank-side references (12-digit UPI RRN) replace a merchant order id: later alerts quote the bank ref.
+    const bankRef = x.references.upiRef;
+    if (match && reference && (!match.txn.reference || (bankRef && !/^\d{12}$/.test(match.txn.reference)))) patch.reference = (bankRef ?? reference).slice(0, 120);
     if (x.status === "completed") patch.status = "completed"; // a debit alert confirms a pending payment
     if (Object.keys(patch).length) {
       let q = ctx.db.from("transactions").update(patch).eq("id", d.transactionId).eq("user_id", ctx.userId);

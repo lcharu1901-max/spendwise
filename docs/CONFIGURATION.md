@@ -60,7 +60,9 @@ The app needs its own OAuth client:
    - Authorized JavaScript origin: `<APP_URL>`
    - Authorized redirect URI: `<APP_URL>/api/gmail/oauth/callback`
    - Add both the localhost and the production URL.
-6. Copy client id/secret into the env.
+6. Copy client id/secret into the env, plus `TOKEN_ENCRYPTION_KEY` (`openssl rand -base64 32`) and `CRON_SECRET`.
+7. In the app: **Settings → Gmail → Connect Gmail**. The first sync reads the last 90 days in the background;
+   **Sync now** continues it (each run is time-boxed and resumes where it stopped).
 
 Important constraints (from Google's policies; check the current docs before going public):
 - `gmail.readonly` is a **restricted** scope. For personal use you can stay unverified; you will see an
@@ -73,7 +75,7 @@ Important constraints (from Google's policies; check the current docs before goi
 ## Vercel
 
 1. Import the repo; framework preset Next.js; set the env vars above for Production and Preview.
-2. Background sync uses Vercel Cron (`vercel.json`, added in Phase 6). Plan limits differ: on Hobby,
-   cron jobs run at most once a day. For more frequent syncing use Pro, or call
+2. Background sync uses Vercel Cron (`vercel.json`): daily at 02:17 UTC, which works on every plan
+   (Hobby allows at most one run a day). On Pro you can change the schedule to e.g. `17 */3 * * *`. For more frequent syncing use Pro, or call
    `/api/cron/gmail-sync` from Supabase `pg_cron` + `pg_net` with the same bearer secret.
    The manual **Sync now** button works on any plan.
