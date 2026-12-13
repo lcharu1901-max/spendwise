@@ -6,6 +6,7 @@ import { monthEndEstimate, estimateFetchStart } from "@/lib/analytics/estimate";
 import { categoryByMonth, monthlySeries, trimLeadingEmpty, weekdayPattern, weeklySeries } from "@/lib/analytics/periodic";
 import { platformStats, previousWindow } from "@/lib/analytics/platforms";
 import { breakdown, totals } from "@/lib/analytics/summary";
+import { heatmap } from "@/lib/analytics/heatmap";
 import { monthRange, weekRange } from "@/lib/time/periods";
 import { fetchRefs, fetchTransactions, requestContext } from "./spend-data";
 
@@ -13,7 +14,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 // ------------------------------------------------------------------ analytics ---
-export type AnalyticsView = "weekly" | "monthly";
+export type AnalyticsView = "weekly" | "monthly" | "calendar";
 
 export async function getAnalytics(view: AnalyticsView) {
   const { profile, ctx, now, supabase } = await requestContext();
@@ -111,4 +112,12 @@ export async function getComparison(searchParams: SearchParams) {
   const end = new Date(Math.max(now.getTime(), spec.current.end.getTime(), spec.previous.end.getTime()));
   const [txns, refs] = await Promise.all([fetchTransactions(supabase, compareFetchStart(spec), end), fetchRefs(supabase)]);
   return { profile, refs, result: buildComparison(txns, spec, profile.timezone), error, params: p };
+}
+
+/** Calendar heatmap: daily net spend for the last 26 weeks. */
+export async function getHeatmap() {
+  const { profile, ctx, now, supabase } = await requestContext();
+  const start = weekRange(ctx, -25).start;
+  const txns = await fetchTransactions(supabase, start, now);
+  return { profile, weekStartsOn: ctx.weekStartsOn, ...heatmap(txns, ctx, 26) };
 }

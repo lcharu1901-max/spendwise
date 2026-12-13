@@ -17,7 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { PeriodPoint } from "@/lib/analytics/periodic";
 import { formatMoney, type CurrencyCode } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { getAnalytics, type AnalyticsView } from "@/server/analytics";
+import { getAnalytics, getHeatmap, type AnalyticsView } from "@/server/analytics";
+import { HeatmapGrid } from "@/components/analytics/heatmap-grid";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -178,19 +179,40 @@ function AnalyticsSkeleton() {
   );
 }
 
+async function Calendar() {
+  const d = await getHeatmap();
+  const days = d.weeks.flat().filter((c) => !c.future);
+  const spendDays = days.filter((c) => c.net > 0).length;
+  const m = (v: number) => formatMoney(v, d.profile.currency, { decimals: false });
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <StatTile label="Net spend, 26 weeks" value={m(d.total)} footnote="Days with spending, net of refunds" />
+        <StatTile label="Days with spending" value={`${spendDays} of ${days.length}`} footnote={`${days.length - spendDays} no-spend days`} />
+        <StatTile label="Biggest day" value={m(d.max)} footnote="Highest single-day net spend" />
+      </div>
+      <Card>
+        <CardHeader><div><CardTitle>Spending calendar</CardTitle><CardDescription>Shades are relative to your own spending days, so one large payment doesn&apos;t hide the rest</CardDescription></div></CardHeader>
+        <CardContent>{spendDays === 0 ? <EmptyState icon={BarChart3} title="No spending yet">Days you spend on will appear here.</EmptyState> : <HeatmapGrid weeks={d.weeks} weekStartsOn={d.weekStartsOn} currency={d.profile.currency} thresholds={d.thresholds} />}</CardContent>
+      </Card>
+    </div>
+  );
+}
+
 async function View({ searchParams }: { searchParams: PageProps<"/analytics">["searchParams"] }) {
-  const view: AnalyticsView = (await searchParams).view === "monthly" ? "monthly" : "weekly";
+  const raw = (await searchParams).view;
+  const view: AnalyticsView = raw === "monthly" || raw === "calendar" ? raw : "weekly";
   return (
     <>
       <nav aria-label="Analytics view" className="mb-5 inline-flex rounded-lg border border-border bg-card p-0.5">
-        {(["weekly", "monthly"] as const).map((v) => (
-          <Link key={v} href={v === "weekly" ? "/analytics" : "/analytics?view=monthly"} scroll={false} aria-current={view === v ? "page" : undefined}
+        {(["weekly", "monthly", "calendar"] as const).map((v) => (
+          <Link key={v} href={v === "weekly" ? "/analytics" : `/analytics?view=${v}`} scroll={false} aria-current={view === v ? "page" : undefined}
             className={cn("rounded-md px-3 py-1 text-[13px] capitalize transition-colors", view === v ? "bg-accent font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
             {v}
           </Link>
         ))}
       </nav>
-      <Suspense key={view} fallback={<AnalyticsSkeleton />}>{view === "weekly" ? <Weekly /> : <Monthly />}</Suspense>
+      <Suspense key={view} fallback={<AnalyticsSkeleton />}>{view === "weekly" ? <Weekly /> : view === "monthly" ? <Monthly /> : <Calendar />}</Suspense>
     </>
   );
 }

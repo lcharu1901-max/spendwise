@@ -57,7 +57,7 @@ src/
       gmail/oauth/{start,callback}/   Gmail OAuth (Phase 6)
       gmail/sync/                     manual "Sync now" (Phase 6)
       cron/gmail-sync/                scheduled sync, CRON_SECRET protected (Phase 6)
-      export/                         CSV export (Phase 7)
+      export/                         CSV export
   components/
     ui/                     shadcn-style primitives (owned source)
     charts/                 Recharts wrappers with shared theme
@@ -78,7 +78,7 @@ src/
     transactions/           validation schemas, dedupe, list filters   ✅ Phase 3
     import/                 CSV parsing (csv.ts) + import planning     ✅ Phase 3
     gmail/                  MIME decode, classify/extract, matching    ✅ Phase 6
-    subscriptions/          recurrence detection                       (Phase 7)
+    subscriptions/          recurrence detection                                
   server/                   data-access layer (queries + actions), server-only
   types/database.ts         generated Supabase types
 supabase/
@@ -314,5 +314,19 @@ connections in time-boxed batches; each run is resumable because progress is che
 | 4 | Weekly / monthly / platform analytics, comparison engine | ✅ |
 | 5 | Budgets + alerts, spending trend, insights engine, savings calculator | ✅ |
 | 6 | Gmail OAuth, extraction, background + manual sync, review queue | ✅ |
-| 7 | Subscriptions, savings goals, heatmap, export | next |
-| 8 | Tests, security review, deployment | |
+| 7 | Subscriptions, savings goals, heatmap, export | ✅ |
+| 8 | Tests, security review, deployment | next |
+
+## Phase 7 notes: subscriptions, goals, heatmap, export
+
+- **Subscriptions** (`src/lib/subscriptions/detect.ts`) are detected from ≥3 regular charges per merchant
+  with a consistent interval and amount. The page shows them as suggestions; the user confirms or dismisses
+  ("Not a subscription" is stored as a cancelled, unconfirmed row so it isn't suggested again). Renewal
+  dates are estimated from the latest matching charge. SpendWise sees charges, not usage, so it never calls
+  a subscription "unused"; an overdue one says "No charge seen since X".
+- **Savings goals** (`src/lib/goals/progress.ts`, `src/server/goals.ts`) never use income. Manual goals sum
+  amounts the user sets aside. Spending-reduction goals record a baseline (average net spend for the scope
+  over the last 3 complete months) at creation; each later complete month contributes
+  `max(0, baseline − net)`. These are measured reductions, not the potential savings shown in Insights.
+- **Heatmap**: Analytics `?view=calendar`, 26 weeks, quantile shading over spending days.
+- **Export**: `GET /api/export/transactions?from&to`, RLS-scoped CSV with formula-injection-safe cells.

@@ -15,7 +15,7 @@ const msg = (id: string, from: string, subject: string, body: string, at: string
 });
 
 describe.runIf(run)("gmail sync core (local stack)", () => {
-  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  const db = run ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } }) : (null as unknown as ReturnType<typeof createClient>);
   const tag = Date.now().toString(36);
   let userId = "", connectionId = "";
   const now = new Date();
