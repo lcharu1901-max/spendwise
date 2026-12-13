@@ -18,7 +18,7 @@ type Data = Awaited<ReturnType<typeof getGmailSettings>>;
 const ERRORS: Record<string, string> = {
   denied: "Google access was not granted.", state: "The sign-in link expired or didn't match. Try again.",
   scope: "Read-only Gmail access wasn't granted, so nothing was connected.", no_refresh: "Google didn't return long-term access. Remove SpendWise at myaccount.google.com/permissions and connect again.",
-  exchange: "Couldn't complete the Google sign-in. Try again.", not_configured: "Gmail isn't configured on this server yet (see docs/CONFIGURATION.md).",
+  exchange: "Couldn't complete the Google sign-in. Try again.", rate_limited: "Too many connection attempts. Try again in an hour.", not_configured: "Gmail isn't configured on this server yet (see docs/CONFIGURATION.md).",
 };
 const STATUS = {
   active: { label: "Connected", variant: "success" }, error: { label: "Last sync failed", variant: "warning" },

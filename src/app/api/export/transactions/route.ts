@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { parseLocalDate } from "@/lib/time/periods";
 import { getAuthUser } from "@/server/auth";
 import { getProfile } from "@/server/profile";
+import { allow } from "@/server/security/rate-limit";
 
 const MAX_ROWS = 50_000;
 const params = z.object({
@@ -16,6 +17,7 @@ const params = z.object({
 export async function GET(request: Request) {
   const user = await getAuthUser();
   if (!user) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
+  if (!(await allow("export", user.id))) return NextResponse.json({ error: "too many exports; try again in a few minutes" }, { status: 429, headers: { "Retry-After": "600" } });
   const url = new URL(request.url);
   const p = params.safeParse({ from: url.searchParams.get("from") ?? undefined, to: url.searchParams.get("to") ?? undefined });
   if (!p.success) return NextResponse.json({ error: "invalid date range" }, { status: 400 });

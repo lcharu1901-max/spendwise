@@ -20,6 +20,7 @@ function GoogleMark() {
 const ERRORS: Record<string, string> = {
   link: "That sign-in link is invalid or has expired. Request a new one.",
   oauth: "Google sign-in couldn't be started. Try again or use email.",
+  rate_limited: "Too many sign-in attempts. Please wait a while and try again.",
 };
 
 export function LoginForm({ next, error }: { next?: string; error?: string }) {

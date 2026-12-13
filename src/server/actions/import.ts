@@ -1,4 +1,5 @@
 "use server";
+import { allow } from "@/server/security/rate-limit";
 /**
  * Statement CSV import: preview (read-only) -> commit (one atomic RPC) -> optional undo.
  *
@@ -172,7 +173,8 @@ const previewSchema = z.object({
 });
 
 export async function previewCsvImport(_prev: unknown, fd: FormData): Promise<ActionResult<ImportPreview>> {
-  await requireUser();
+  const user = await requireUser();
+  if (!(await allow("csvPreview", user.id))) return { ok: false, error: "Too many attempts. Please wait a while and try again." };
   const upload = await readUpload(fd);
   if ("error" in upload) return { ok: false, error: upload.error };
   const opts = previewSchema.safeParse({
@@ -215,7 +217,8 @@ export interface ImportResult {
 }
 
 export async function commitCsvImport(fd: FormData): Promise<ActionResult<ImportResult>> {
-  await requireUser();
+  const user = await requireUser();
+  if (!(await allow("csvCommit", user.id))) return { ok: false, error: "Too many attempts. Please wait a while and try again." };
   const upload = await readUpload(fd);
   if ("error" in upload) return { ok: false, error: upload.error };
   const parsed = commitSchema.safeParse({

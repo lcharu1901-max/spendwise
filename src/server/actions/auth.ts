@@ -4,6 +4,7 @@ import { z } from "zod";
 import { publicEnv } from "@/lib/env/public";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/server/auth";
+import { allow, clientIp, hashKey } from "@/server/security/rate-limit";
 
 export type MagicLinkState = { status: "idle" | "sent" | "error"; message?: string; email?: string };
 
@@ -23,6 +24,10 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
   const parsed = emailSchema.safeParse({ email: formData.get("email"), next: formData.get("next") || undefined });
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Invalid input" };
 
+  const ip = await clientIp();
+  if (!(await allow("magicLinkIp", hashKey(ip))) || !(await allow("magicLinkEmail", hashKey(parsed.data.email)))) {
+    return { status: "error", message: "Too many attempts. Please wait a while and try again." };
+  }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
@@ -38,6 +43,7 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
 
 export async function signInWithGoogle(formData: FormData) {
   const next = typeof formData.get("next") === "string" ? (formData.get("next") as string) : undefined;
+  if (!(await allow("oauthStart", hashKey(await clientIp())))) redirect("/login?error=rate_limited");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
