@@ -1,4 +1,4 @@
-import { FileUp, Receipt, SearchX } from "lucide-react";
+import { Download, FileUp, Receipt, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -89,6 +89,7 @@ export default function TransactionsPage({ searchParams }: PageProps<"/transacti
         description="Every expense, refund and reversal."
         actions={
           <>
+            <Button asChild variant="ghost"><a href="/api/export/transactions" download><Download /> Export CSV</a></Button>
             <Button asChild variant="secondary"><Link href="/transactions/import"><FileUp /> Import</Link></Button>
             <Suspense fallback={<Button disabled>Add transaction</Button>}><HeaderActions /></Suspense>
           </>
