@@ -5,6 +5,13 @@
 Personal **expense-only** intelligence dashboard (INR first). Read `docs/ARCHITECTURE.md` before
 substantial work; `docs/CONFIGURATION.md` covers external services.
 
+## Working agreement (from the project owner)
+
+- **Always ask before executing.** Before running commands, editing files, committing, pushing,
+  deploying or starting any task, describe what you plan to do and wait for explicit approval.
+  Approval for one task does not carry over to the next. Reading files to answer a question is fine;
+  anything that changes state needs a "yes" first.
+
 ## Non-negotiables
 
 - **Expense-only.** Never add income, salary, balance, income-vs-expense or income-based savings rate.
