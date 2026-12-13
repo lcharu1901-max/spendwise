@@ -14,7 +14,7 @@ const subSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
   amount: amountInputSchema,
   interval: z.enum(INTERVALS),
-  intervalDays: z.union([z.literal(""), z.coerce.number().int().min(1).max(730)]).transform((v) => (v === "" ? null : v)),
+  intervalDays: z.union([z.literal(""), z.coerce.number().int().min(1).max(730)]).optional().transform((v) => (v === "" || v === undefined ? null : v)),
   lastChargedOn: date,
   merchantId: uuidOrNull,
   categoryId: uuidOrNull,

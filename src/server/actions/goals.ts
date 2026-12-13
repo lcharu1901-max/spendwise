@@ -9,7 +9,7 @@ import { baselineFor } from "@/server/goals";
 import { fetchTransactions, requestContext } from "@/server/spend-data";
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
-const uuidOrNull = z.union([z.literal(""), z.uuid()]).transform((v) => v || null);
+const uuidOrNull = z.union([z.literal(""), z.uuid()]).optional().transform((v) => v || null);
 const goalSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(80),
   target: amountInputSchema,

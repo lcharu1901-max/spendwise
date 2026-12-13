@@ -15,7 +15,8 @@
     "stack:start": "bash scripts/local-stack/start.sh",
     "stack:stop": "bash scripts/local-stack/stop.sh",
     "seed:dev": "node scripts/seed-dev.mjs",
-    "test:it": "bash -c \"set -a; . .local-stack/env; set +a; SPENDWISE_IT=1 vitest run src/server/gmail/sync-core.it.test.ts\""
+    "test:it": "bash -c \"set -a; . .local-stack/env; set +a; SPENDWISE_IT=1 vitest run src/server/gmail/sync-core.it.test.ts\"",
+    "test:e2e": "node scripts/e2e-smoke.mjs"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

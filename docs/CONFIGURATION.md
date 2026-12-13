@@ -79,3 +79,31 @@ Important constraints (from Google's policies; check the current docs before goi
    (Hobby allows at most one run a day). On Pro you can change the schedule to e.g. `17 */3 * * *`. For more frequent syncing use Pro, or call
    `/api/cron/gmail-sync` from Supabase `pg_cron` + `pg_net` with the same bearer secret.
    The manual **Sync now** button works on any plan.
+
+## Deployment checklist (production)
+
+1. **Supabase project**: `supabase link --project-ref <ref>` then `npx supabase db push` (applies all
+   migrations, including RLS and the rate limiter). In Auth → URL configuration set the Site URL to your
+   Vercel URL and add `https://<your-domain>/auth/callback` to the redirect allow-list. Enable the Google
+   provider if you want "Continue with Google" sign-in. Configure custom SMTP for magic links (the built-in
+   sender is heavily rate limited).
+2. **Vercel env vars** (Production + Preview): every row in the table above. Generate
+   `TOKEN_ENCRYPTION_KEY` and `CRON_SECRET` fresh for production; never reuse local values.
+   `NEXT_PUBLIC_APP_URL` must be the exact production origin (used for OAuth and magic-link redirects).
+3. **Google Cloud**: add `https://<your-domain>/api/gmail/oauth/callback` as an authorised redirect URI.
+   While the OAuth consent screen is in *Testing*, only listed test users can connect Gmail; publishing
+   an app with the `gmail.readonly` scope requires Google's verification.
+4. **Deploy**, then sign in, open Settings → Gmail → Connect, and run **Sync now** once.
+5. **Smoke test**: `E2E_BASE_URL` points the test at any deployment, but it signs in with the local demo
+   user, so run `npm run test:e2e` against the local stack before deploying.
+
+### Security controls in place
+
+- Security headers on every response (`next.config.ts`): CSP, HSTS, `X-Frame-Options: DENY`,
+  `nosniff`, strict referrer policy, restrictive Permissions-Policy, COOP; `X-Powered-By` removed.
+- Rate limits (`src/server/security/rate-limit.ts`, Postgres-backed so they hold across serverless
+  instances): magic links 5/hour per email and 30/hour per IP, Google sign-in starts 20/hour per IP,
+  Gmail connect 10/hour, manual Gmail sync once a minute, CSV preview 60/hour, CSV import 20/hour,
+  export 10 per 10 minutes. The limiter fails open if its table is unavailable (auth and RLS still apply).
+- Supabase Auth applies its own limits too; with server-side sign-in they see the server's IP, which is
+  why the app keeps per-email limits of its own.

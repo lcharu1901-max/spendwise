@@ -35,6 +35,16 @@ See `scripts/local-stack/README.md`. Development only.
 - [Configuration: Supabase, Google Cloud, Vercel](docs/CONFIGURATION.md)
 - [Development instructions](CLAUDE.md)
 
+## Testing
+
+```bash
+npm run check      # typecheck + lint + unit and database (RLS) tests
+npm run test:it    # Gmail sync integration test against the local stack
+npm run test:e2e   # browser smoke test against a running app + local stack
+```
+
 ## Status
 
-Phases 1–6 of 8 complete (foundation; design system, navigation, auth and Overview dashboard; transactions, refunds, categories, merchants, payment methods and CSV statement import; weekly/monthly analytics, platform analytics the spending comparison engine; budgets with alerts, the 4-week trend, rule-based insights the potential-savings calculator; Gmail import with read-only OAuth, evidence merging and a review queue). See the phase plan in `docs/ARCHITECTURE.md`.
+All 8 phases complete: transactions and CSV import, analytics and comparisons, budgets and alerts,
+insights and potential savings, Gmail import with a review queue, subscriptions, savings goals, the
+spending calendar, CSV export, and security hardening. Deployment steps: `docs/CONFIGURATION.md`.

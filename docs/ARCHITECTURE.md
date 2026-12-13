@@ -303,6 +303,13 @@ connections in time-boxed batches; each run is resumable because progress is che
 - OAuth `state` + PKCE; tokens AES-256-GCM encrypted with key rotation support.
 - Cron endpoint requires bearer secret; constant-time comparison.
 - CSV import: size + row limits, formula-injection-safe export.
+- Security headers (CSP, HSTS, frame denial, nosniff, referrer and permissions policies).
+- Postgres-backed rate limits on sign-in links, OAuth starts, Gmail connect/sync, CSV import and export
+  (`rate_limit_hit`, service_role only; tested in `supabase/tests/rate-limits.test.ts`).
+- Admin (RLS-bypassing) client used only in Gmail sync/OAuth/review and the rate limiter, always with an
+  explicit, already-verified `user_id`.
+- End-to-end smoke test (`npm run test:e2e`): auth redirect, anonymous API refusal, cron secret, headers,
+  add expense, export, goal, subscription, all pages error-free, export rate limit.
 
 ## 11. Phase plan
 
@@ -315,7 +322,7 @@ connections in time-boxed batches; each run is resumable because progress is che
 | 5 | Budgets + alerts, spending trend, insights engine, savings calculator | ✅ |
 | 6 | Gmail OAuth, extraction, background + manual sync, review queue | ✅ |
 | 7 | Subscriptions, savings goals, heatmap, export | ✅ |
-| 8 | Tests, security review, deployment | next |
+| 8 | Tests, security review, deployment | ✅ |
 
 ## Phase 7 notes: subscriptions, goals, heatmap, export
 
