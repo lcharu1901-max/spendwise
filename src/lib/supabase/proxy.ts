@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env/public";
 
 // /preview renders labelled sample data only; the page itself 404s in production unless enabled.
-const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/setup", "/preview"];
+const PUBLIC_PATHS = ["/login", "/auth", "/api/cron", "/setup", "/preview", "/privacy", "/terms"];
 
 /**
  * Refreshes the Supabase session cookie on every matched request and redirects

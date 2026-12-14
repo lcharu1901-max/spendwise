@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/auth/login-form";
 import { Logo } from "@/components/layout/logo";
@@ -30,6 +31,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </div>
         <p className="mt-6 text-center text-xs text-subtle-foreground">
           Your data is private to your account and protected by row-level security.
+        </p>
+        <p className="mt-2 text-center text-xs text-subtle-foreground">
+          <Link href="/privacy" className="hover:text-foreground hover:underline">Privacy</Link> · <Link href="/terms" className="hover:text-foreground hover:underline">Terms</Link>
         </p>
       </div>
     </main>
