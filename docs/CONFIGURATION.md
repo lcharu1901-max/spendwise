@@ -107,3 +107,15 @@ Important constraints (from Google's policies; check the current docs before goi
   export 10 per 10 minutes. The limiter fails open if its table is unavailable (auth and RLS still apply).
 - Supabase Auth applies its own limits too; with server-side sign-in they see the server's IP, which is
   why the app keeps per-email limits of its own.
+
+## Client sign-in (password accounts)
+
+The sign-in page offers **Password** (default) and **Email link**. Clients click *Create an account*,
+choose a password (8+ characters) and are signed in straight away, with no email sent, as long as
+Supabase → Authentication → Sign In / Providers → Email → **Confirm email** is **off**. Turn it on only
+after configuring custom SMTP (e.g. Resend with your own domain); then new accounts get a confirmation
+email first. "Forgot password?" always sends an email, so it needs working email delivery.
+
+- `NEXT_PUBLIC_GOOGLE_SIGNIN=true` shows "Continue with Google" (enable the Google provider in Supabase first).
+- `NEXT_PUBLIC_CONTACT_EMAIL` is shown on `/privacy` for data-deletion requests.
+- Public pages: `/privacy`, `/terms`.
